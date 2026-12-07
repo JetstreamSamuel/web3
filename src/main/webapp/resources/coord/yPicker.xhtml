@@ -1,0 +1,23 @@
+<ui:component xmlns="http://www.w3.org/1999/xhtml"
+              xmlns:ui="jakarta.faces.facelets"
+              xmlns:cc="jakarta.faces.composite"
+              xmlns:h="jakarta.faces.html"
+              xmlns:pt="jakarta.faces.passthrough">
+    <cc:interface>
+        <cc:attribute name="value" type="java.math.BigDecimal" required="true"/>
+        <cc:attribute name="label" default="Координата Y"/>
+    </cc:interface>
+
+    <cc:implementation>
+        <p>
+            <h:outputLabel for="input" value="#{cc.attrs.label}"/>
+            <h:inputText id="input" value="#{cc.attrs.value}" converter="decimalInput"
+                         pt:inputmode="decimal" pt:aria-describedby="#{cc.clientId}:message"
+                         maxlength="50" required="true" requiredMessage="Введите Y."
+                         converterMessage="Y должен быть десятичным числом."/>
+            <h:panelGroup id="message" pt:aria-live="polite">
+                <h:message for="input"/>
+            </h:panelGroup>
+        </p>
+    </cc:implementation>
+</ui:component>
