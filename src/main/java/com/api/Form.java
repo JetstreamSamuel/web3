@@ -19,6 +19,9 @@ public class Form {
     @Inject
     PointCheckService pointChecks;
 
+    @Inject
+    CheckHistory history;
+
     private Integer x;
     private BigDecimal y;
     private BigDecimal r;
@@ -26,7 +29,9 @@ public class Form {
 
     public String check() {
         try {
-            boolean hit = pointChecks.check(new Point(x, y, r), 0, 0, 0);
+            Point point = new Point(x, y, r);
+            boolean hit = pointChecks.check(point, 0, 0, 0);
+            history.add(point, hit);
             result = hit ? "Попадание" : "Промах";
         } catch (ConstraintViolationException e) {
             for (var violation : e.getConstraintViolations()) {

@@ -37,7 +37,7 @@
         </p>
 
         <h:commandButton id="check" value="Проверить" action="#{form.check}">
-            <f:ajax execute="@form" render="xMessage y:message rMessage feedback"/>
+            <f:ajax execute="@form" render="xMessage y:message rMessage feedback :history"/>
         </h:commandButton>
         <h:panelGroup id="feedback" layout="block" pt:aria-live="polite">
             <h:messages globalOnly="true"/>
@@ -55,6 +55,33 @@
         </canvas>
         <p id="graphMessage" role="status"></p>
     </section>
+
+    <h:panelGroup id="history" layout="block">
+        <h2>История проверок</h2>
+        <h:outputText value="Проверок пока нет." rendered="#{empty checkHistory.rows}"/>
+        <h:dataTable value="#{checkHistory.rows}" var="row" rendered="#{not empty checkHistory.rows}">
+            <h:column>
+                <f:facet name="header">X</f:facet>
+                <h:outputText value="#{row.x()}"/>
+            </h:column>
+            <h:column>
+                <f:facet name="header">Y</f:facet>
+                <h:outputText value="#{row.y()}"/>
+            </h:column>
+            <h:column>
+                <f:facet name="header">R</f:facet>
+                <h:outputText value="#{row.r()}"/>
+            </h:column>
+            <h:column>
+                <f:facet name="header">Результат</f:facet>
+                <h:outputText value="#{row.result()}"/>
+            </h:column>
+            <h:column>
+                <f:facet name="header">Время (UTC)</f:facet>
+                <h:outputText value="#{row.time()}"/>
+            </h:column>
+        </h:dataTable>
+    </h:panelGroup>
     <h:outputScript library="app" name="graph.js" target="body"/>
 </h:body>
 </html>
