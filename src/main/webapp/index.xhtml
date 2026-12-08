@@ -3,7 +3,7 @@
       xmlns:h="jakarta.faces.html"
       xmlns:f="jakarta.faces.core"
       xmlns:coord="jakarta.faces.composite/coord"
-      xmlns:pt="jakarta.faces.passthrough">>
+      xmlns:pt="jakarta.faces.passthrough">
 <h:head>
     <title>Лабораторная №3</title>
 </h:head>
@@ -44,5 +44,17 @@
             <h:outputText value="#{form.result}"/>
         </h:panelGroup>
     </h:form>
+
+    <section>
+        <h2>График области</h2>
+        <p id="graphHint">Введите R и щёлкните по графику, чтобы проверить точку.</p>
+        <canvas id="graph" width="360" height="360"
+                aria-label="Координатная плоскость" aria-describedby="graphHint"
+                style="display: block; max-width: 100%; height: auto; cursor: crosshair;">
+            График недоступен. Координаты можно ввести в форме.
+        </canvas>
+        <p id="graphMessage" role="status"></p>
+    </section>
+    <h:outputScript library="app" name="graph.js" target="body"/>
 </h:body>
 </html>
