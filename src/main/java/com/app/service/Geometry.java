@@ -1,4 +1,4 @@
-package com.api;
+package com.app.service;
 
 public final class Geometry {
     private Geometry() {}

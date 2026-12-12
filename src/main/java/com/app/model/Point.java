@@ -1,4 +1,4 @@
-package com.api;
+package com.app.model;
 
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;

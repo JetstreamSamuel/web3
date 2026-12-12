@@ -1,0 +1,1 @@
+/subsystem=datasources/data-source=lab3:add(jndi-name=java:jboss/datasources/lab3,driver-name=postgresql.jar,connection-url="jdbc:postgresql://db:5432/lab3",user-name="lab3",password="lab3",enabled=true)

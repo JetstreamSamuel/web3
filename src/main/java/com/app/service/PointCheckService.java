@@ -1,5 +1,6 @@
-package com.api;
+package com.app.service;
 
+import com.app.model.Point;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolationException;

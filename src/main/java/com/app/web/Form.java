@@ -1,5 +1,7 @@
-package com.api;
+package com.app.web;
 
+import com.app.model.Point;
+import com.app.service.PointCheckService;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.component.UIComponent;

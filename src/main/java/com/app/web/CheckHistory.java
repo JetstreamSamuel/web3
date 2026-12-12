@@ -1,5 +1,6 @@
-package com.api;
+package com.app.web;
 
+import com.app.model.Point;
 import jakarta.enterprise.context.SessionScoped;
 import jakarta.inject.Named;
 
