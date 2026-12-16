@@ -9,7 +9,13 @@
 </h:head>
 <h:body>
     <h1>Проверка попадания точки</h1>
+    <h:form id="logoutForm">
+        <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+        <h:outputText id="signedInUser" value="Вы вошли как #{sessionAccount.username}."/>
+        <h:commandButton value="Выйти" action="#{sessionAccount.logout}"/>
+    </h:form>
     <h:form id="pointForm">
+        <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
         <fieldset>
             <legend>X (от -5 до 3)</legend>
             <h:selectOneRadio id="x" value="#{form.x}" required="true"

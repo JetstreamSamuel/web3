@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html">
+<h:head>
+    <title>Вход — проверка попадания</title>
+</h:head>
+<h:body>
+    <h1>Вход</h1>
+    <h:form id="loginForm">
+        <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+        <p>
+            <label for="username">Логин</label>
+            <input id="username" name="username" autocomplete="username" required="required"/>
+        </p>
+        <p>
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password"
+                   autocomplete="current-password" maxlength="128" required="required"/>
+        </p>
+        <h:commandButton value="Войти"
+                         action="#{sessionAccount.login(param.username, param.password)}"/>
+        <h:messages globalOnly="true"/>
+    </h:form>
+</h:body>
+</html>
