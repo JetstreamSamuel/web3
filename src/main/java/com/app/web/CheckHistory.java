@@ -1,32 +1,36 @@
 package com.app.web;
 
+import com.app.auth.SessionAccount;
 import com.app.model.HistoryRow;
 import com.app.model.Point;
-
-import jakarta.enterprise.context.SessionScoped;
+import com.app.service.HistoryService;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 @Named("checkHistory")
-@SessionScoped
-public class CheckHistory implements Serializable {
-    private static final long serialVersionUID = 1L;
-    private static final int LIMIT = 50;
+@RequestScoped
+public class CheckHistory {
+    @Inject
+    private HistoryService history;
 
-    private final List<HistoryRow> rows = new ArrayList<>();
+    @Inject
+    private SessionAccount account;
 
-    public synchronized void add(Point point, boolean hit) {
-        rows.addFirst(new HistoryRow(point.x(), point.y(), point.r(), hit, Instant.now()));
-        if (rows.size() > LIMIT) {
-            rows.removeLast();
-        }
+    private List<HistoryRow> rows;
+
+    public boolean checkAndSave(Point point) {
+        boolean hit = history.checkAndSave(account.requireId(), point);
+        rows = null;
+        return hit;
     }
 
-    public synchronized List<HistoryRow> getRows() {
-        return List.copyOf(rows);
+    public List<HistoryRow> getRows() {
+        if (rows == null) {
+            rows = history.findRecent(account.requireId());
+        }
+        return rows;
     }
 }

@@ -1,7 +1,7 @@
 package com.app.web;
 
 import com.app.model.Point;
-import com.app.service.PointCheckService;
+
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.component.UIComponent;
@@ -19,9 +19,6 @@ public class Form {
     private static final List<Integer> X_OPTIONS = List.of(-5, -4, -3, -2, -1, 0, 1, 2, 3);
 
     @Inject
-    PointCheckService pointChecks;
-
-    @Inject
     CheckHistory history;
 
     private Integer x;
@@ -32,8 +29,7 @@ public class Form {
     public String check() {
         try {
             Point point = new Point(x, y, r);
-            boolean hit = pointChecks.check(point, 0, 0, 0);
-            history.add(point, hit);
+            boolean hit = history.checkAndSave(point);
             result = hit ? "Попадание" : "Промах";
         } catch (ConstraintViolationException e) {
             for (var violation : e.getConstraintViolations()) {

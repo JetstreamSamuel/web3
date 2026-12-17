@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+    <persistence-unit name="pointCheck" transaction-type="JTA">
+        <jta-data-source>java:jboss/datasources/lab3</jta-data-source>
+        <class>com.app.entity.AreaVersion</class>
+        <class>com.app.entity.CheckResult</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
+        </properties>
+    </persistence-unit>
+</persistence>
