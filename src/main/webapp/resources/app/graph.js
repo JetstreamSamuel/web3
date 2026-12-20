@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function drawArea(r) {
         const distance = r * step;
-        ctx.fillStyle = "#a9bbff";
+        ctx.fillStyle = "#d9c9f3";
         ctx.fillRect(0, -distance / 2, distance, distance / 2);
 
         ctx.beginPath();
@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function draw() {
-        ctx.fillStyle = "white";
+        ctx.fillStyle = "#fcfbff";
         ctx.fillRect(-center, -center, canvas.width, canvas.height);
 
         const r = readNumber(rInput);
@@ -51,8 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
             drawArea(r);
         }
 
-        ctx.strokeStyle = "#d9deea";
-        ctx.fillStyle = "#263043";
+        ctx.strokeStyle = "#e7e0f0";
+        ctx.fillStyle = "#55495f";
         ctx.font = "12px sans-serif";
         ctx.beginPath();
         for (let i = -5; i <= 5; i++) {
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         ctx.stroke();
 
-        ctx.strokeStyle = "#263043";
+        ctx.strokeStyle = "#55495f";
         ctx.beginPath();
         ctx.moveTo(-center, 0);
         ctx.lineTo(center, 0);
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const selected = radios.find(radio => radio.checked);
         const y = readNumber(yInput);
         if (selected && y > -3 && y < 5) {
-            ctx.fillStyle = "#152961";
+            ctx.fillStyle = "#6d43af";
             ctx.beginPath();
             ctx.arc(Number(selected.value) * step, -y * step, 4, 0, 2 * Math.PI);
             ctx.fill();

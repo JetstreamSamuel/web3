@@ -6,85 +6,116 @@
       xmlns:pt="jakarta.faces.passthrough">
 <h:head>
     <title>Лабораторная №3</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <h:outputStylesheet library="css" name="style.css"/>
 </h:head>
 <h:body>
-    <h1>Проверка попадания точки</h1>
-    <h:form id="logoutForm">
-        <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
-        <h:outputText id="signedInUser" value="Вы вошли как #{sessionAccount.username}."/>
-        <h:commandButton value="Выйти" action="#{sessionAccount.logout}"/>
-    </h:form>
-    <h:form id="pointForm">
-        <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
-        <fieldset>
-            <legend>X (от -5 до 3)</legend>
-            <h:selectOneRadio id="x" value="#{form.x}" required="true"
-                              requiredMessage="Выберите X."
-                              validatorMessage="Выберите X из списка."
-                              converterMessage="Выберите X из списка.">
-                <f:selectItems value="#{form.allowedXValues}"/>
-            </h:selectOneRadio>
-            <h:panelGroup id="xMessage" pt:aria-live="polite">
-                <h:message for="x"/>
+    <header class="topbar">
+        <div class="wrap topbar-inner">
+            <div class="identity"><span class="brand-mark" aria-hidden="true">∠</span> Веб-программирование</div>
+            <h:form id="logoutForm" styleClass="session">
+                <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+                <h:outputText id="signedInUser" styleClass="session-user" value="Вы вошли как #{sessionAccount.username}."/>
+                <h:commandButton styleClass="button button-secondary" value="Выйти" action="#{sessionAccount.logout}"/>
+            </h:form>
+        </div>
+    </header>
+
+    <main class="wrap page">
+        <div class="intro">
+            <p class="eyebrow">Лабораторная работа № 03</p>
+            <h1>Проверка попадания точки</h1>
+            <p class="intro-text">Задайте координаты и радиус области или выберите точку на графике.</p>
+        </div>
+        <div class="workspace">
+            <section class="card input-card">
+                <div class="card-header"><span class="section-number" aria-hidden="true">01</span><h2>Координаты точки</h2></div>
+                <h:form id="pointForm" styleClass="point-form">
+                    <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+                    <fieldset class="choice-field">
+                        <legend>X <span>от −5 до 3</span></legend>
+                        <h:selectOneRadio id="x" styleClass="choices" value="#{form.x}" required="true"
+                                          requiredMessage="Выберите X."
+                                          validatorMessage="Выберите X из списка."
+                                          converterMessage="Выберите X из списка.">
+                            <f:selectItems value="#{form.allowedXValues}"/>
+                        </h:selectOneRadio>
+                        <h:panelGroup id="xMessage" styleClass="field-message" pt:aria-live="polite">
+                            <h:message for="x"/>
+                        </h:panelGroup>
+                    </fieldset>
+                    <div class="coordinate-fields">
+                        <coord:yPicker id="y" value="#{form.y}" label="Y (−3; 5)"/>
+                        <p>
+                            <h:outputLabel for="r" value="R (1; 4)"/>
+                            <h:inputText id="r" value="#{form.r}" converter="decimalInput"
+                                         pt:inputmode="decimal" maxlength="50" required="true"
+                                         requiredMessage="Введите R."
+                                         converterMessage="R должен быть десятичным числом."/>
+                            <h:panelGroup id="rMessage" styleClass="field-message" pt:aria-live="polite">
+                                <h:message for="r"/>
+                            </h:panelGroup>
+                        </p>
+                    </div>
+                    <p class="field-hint">Для дробей подойдут и точка, и запятая.</p>
+                    <h:commandButton id="check" styleClass="button button-primary" value="Проверить" action="#{form.check}">
+                        <f:ajax execute="@form" render="xMessage y:message rMessage feedback :history"/>
+                    </h:commandButton>
+                    <h:panelGroup id="feedback" styleClass="feedback" layout="block" pt:aria-live="polite">
+                        <h:messages styleClass="message-list" globalOnly="true"/>
+                        <h:outputText value="#{form.result}" rendered="#{not empty form.result}"
+                                      styleClass="#{form.result eq 'Попадание' ? 'badge badge-hit' : 'badge badge-miss'}"/>
+                    </h:panelGroup>
+                </h:form>
+            </section>
+            <section class="card graph-card">
+                <div class="card-header"><span class="section-number" aria-hidden="true">02</span><h2>График области</h2></div>
+                <p id="graphHint" class="graph-hint">Введите R и щёлкните по графику, чтобы проверить точку.</p>
+                <div class="canvas-frame">
+                    <canvas id="graph" width="360" height="360"
+                            aria-label="Координатная плоскость" aria-describedby="graphHint">
+                        График недоступен. Координаты можно ввести в форме.
+                    </canvas>
+                </div>
+                <div class="graph-legend" aria-hidden="true">
+                    <span><i class="swatch swatch-area"></i>Область попадания</span>
+                    <span><i class="swatch swatch-point"></i>Выбранная точка</span>
+                </div>
+                <p id="graphMessage" class="field-message graph-message" role="status"></p>
+            </section>
+        </div>
+        <h:panelGroup id="history" styleClass="card history-card" layout="block">
+            <div class="card-header"><span class="section-number" aria-hidden="true">03</span><h2>История проверок</h2></div>
+            <h:panelGroup layout="block" styleClass="history-empty" rendered="#{empty checkHistory.rows}">
+                <span class="empty-mark" aria-hidden="true">≡</span>
+                <div><strong>Проверок пока нет.</strong><p>Проверьте точку, и здесь появится результат.</p></div>
             </h:panelGroup>
-        </fieldset>
-        <coord:yPicker id="y" value="#{form.y}" label="Y (−3; 5)"/>
-        <p>
-            <h:outputLabel for="r" value="R (1; 4)"/>
-            <h:inputText id="r" value="#{form.r}" converter="decimalInput"
-                         pt:inputmode="decimal" maxlength="50" required="true"
-                         requiredMessage="Введите R."
-                         converterMessage="R должен быть десятичным числом."/>
-            <h:panelGroup id="rMessage" pt:aria-live="polite">
-                <h:message for="r"/>
+            <h:panelGroup layout="block" styleClass="table-scroll" rendered="#{not empty checkHistory.rows}">
+                <h:dataTable value="#{checkHistory.rows}" var="row" styleClass="history-table">
+                    <h:column>
+                        <f:facet name="header">X</f:facet>
+                        <h:outputText value="#{row.x()}"/>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Y</f:facet>
+                        <h:outputText value="#{row.y()}"/>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">R</f:facet>
+                        <h:outputText value="#{row.r()}"/>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Результат</f:facet>
+                        <h:outputText value="#{row.result()}" styleClass="#{row.result() eq 'Попадание' ? 'badge badge-hit' : 'badge badge-miss'}"/>
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Время (UTC)</f:facet>
+                        <h:outputText value="#{row.time()}"/>
+                    </h:column>
+                </h:dataTable>
             </h:panelGroup>
-        </p>
-        <h:commandButton id="check" value="Проверить" action="#{form.check}">
-            <f:ajax execute="@form" render="xMessage y:message rMessage feedback :history"/>
-        </h:commandButton>
-        <h:panelGroup id="feedback" layout="block" pt:aria-live="polite">
-            <h:messages globalOnly="true"/>
-            <h:outputText value="#{form.result}"/>
         </h:panelGroup>
-    </h:form>
-
-    <section>
-        <h2>График области</h2>
-        <p id="graphHint">Введите R и щёлкните по графику, чтобы проверить точку.</p>
-        <canvas id="graph" width="360" height="360"
-                aria-label="Координатная плоскость" aria-describedby="graphHint"
-                style="display: block; max-width: 100%; height: auto; cursor: crosshair;">
-            График недоступен. Координаты можно ввести в форме.
-        </canvas>
-        <p id="graphMessage" role="status"></p>
-    </section>
-
-    <h:panelGroup id="history" layout="block">
-        <h2>История проверок</h2>
-        <h:outputText value="Проверок пока нет." rendered="#{empty checkHistory.rows}"/>
-        <h:dataTable value="#{checkHistory.rows}" var="row" rendered="#{not empty checkHistory.rows}">
-            <h:column>
-                <f:facet name="header">X</f:facet>
-                <h:outputText value="#{row.x()}"/>
-            </h:column>
-            <h:column>
-                <f:facet name="header">Y</f:facet>
-                <h:outputText value="#{row.y()}"/>
-            </h:column>
-            <h:column>
-                <f:facet name="header">R</f:facet>
-                <h:outputText value="#{row.r()}"/>
-            </h:column>
-            <h:column>
-                <f:facet name="header">Результат</f:facet>
-                <h:outputText value="#{row.result()}"/>
-            </h:column>
-            <h:column>
-                <f:facet name="header">Время (UTC)</f:facet>
-                <h:outputText value="#{row.time()}"/>
-            </h:column>
-        </h:dataTable>
-    </h:panelGroup>
+    </main>
     <h:outputScript library="app" name="graph.js" target="body"/>
 </h:body>
 </html>

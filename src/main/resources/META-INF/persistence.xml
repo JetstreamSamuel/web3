@@ -3,6 +3,9 @@
     <persistence-unit name="pointCheck" transaction-type="JTA">
         <jta-data-source>java:jboss/datasources/lab3</jta-data-source>
         <class>com.app.entity.AreaVersion</class>
+        <class>com.app.entity.AreaDraft</class>
+        <class>com.app.entity.Account</class>
+        <class>com.app.entity.IdempotentRequest</class>
         <class>com.app.entity.CheckResult</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
