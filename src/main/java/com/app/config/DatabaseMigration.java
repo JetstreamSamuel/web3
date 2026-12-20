@@ -11,7 +11,6 @@ import jakarta.inject.Inject;
 import org.flywaydb.core.Flyway;
 
 import javax.sql.DataSource;
-import java.sql.SQLException;
 import java.util.logging.Logger;
 
 @Singleton
@@ -35,14 +34,10 @@ public class DatabaseMigration {
                 .migrate();
         LOG.info("Flyway: применено миграций: " + result.migrationsExecuted);
 
-        try {
-            if (Boolean.parseBoolean(System.getenv("POINT_LOCAL_DEMO"))) {
-                accounts.seedLocalDemo();
-            }
-            accounts.seed("user", "USER", "POINT_USER_PASSWORD");
-            accounts.seed("admin", "ADMIN", "POINT_ADMIN_PASSWORD");
-        } catch (SQLException e) {
-            throw new IllegalStateException("Не удалось создать начальные учётные записи", e);
+        if (Boolean.parseBoolean(System.getenv("POINT_LOCAL_DEMO"))) {
+            accounts.seedLocalDemo();
         }
+        accounts.seed("user", "USER", "POINT_USER_PASSWORD");
+        accounts.seed("admin", "ADMIN", "POINT_ADMIN_PASSWORD");
     }
 }

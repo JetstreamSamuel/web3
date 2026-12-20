@@ -1,17 +1,18 @@
 package com.app.auth;
 
 import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
+import com.app.entity.Account;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
-import javax.sql.DataSource;
 import java.io.Serializable;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.UUID;
@@ -19,11 +20,11 @@ import java.util.UUID;
 @ApplicationScoped
 public class Accounts {
     private static final String HASH_FORMAT = "pbkdf2-sha256:600000:";
-    private static final int ITERATIONS = 600000;
+    private static final int ITERATIONS = 600_000;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    @Resource(lookup = "java:jboss/datasources/lab3")
-    DataSource source;
+    @PersistenceContext(unitName = "pointCheck")
+    private EntityManager em;
 
     private String dummyHash;
 
@@ -32,7 +33,8 @@ public class Accounts {
         dummyHash = hash(UUID.randomUUID().toString());
     }
 
-    public void seed(String username, String role, String variable) throws SQLException {
+    @Transactional
+    public void seed(String username, String role, String variable) {
         String password = System.getenv(variable);
         if (password == null || password.isEmpty()) return;
         if (password.length() < 12 || password.length() > 128) {
@@ -41,22 +43,19 @@ public class Accounts {
         insertAccount(username, role, password);
     }
 
-    public void seedLocalDemo() throws SQLException {
+    @Transactional
+    public void seedLocalDemo() {
         insertAccount("lab3", "USER", "lab3");
     }
 
-    private void insertAccount(String username, String role, String password) throws SQLException {
-        try (var connection = source.getConnection();
-             var statement = connection.prepareStatement("""
-                     INSERT INTO account (username, password_hash, role)
-                     VALUES (?, ?, ?)
-                     ON CONFLICT (username) DO NOTHING
-                     """)) {
-            statement.setString(1, username);
-            statement.setString(2, hash(password));
-            statement.setString(3, role);
-            statement.executeUpdate();
-        }
+    private void insertAccount(String username, String role, String password) {
+        em.createNativeQuery("""
+                INSERT INTO account (username, password_hash, role)
+                VALUES (?1, ?2, ?3)
+                ON CONFLICT (username) DO NOTHING
+                """)
+                .setParameter(1, username).setParameter(2, hash(password)).setParameter(3, role)
+                .executeUpdate();
     }
 
     public Identity login(String username, String password) {
@@ -64,23 +63,11 @@ public class Accounts {
                 || password == null || password.isEmpty() || password.length() > 128) {
             return null;
         }
-        Identity identity = null;
-        String stored = dummyHash;
-        try (var connection = source.getConnection();
-             var statement = connection.prepareStatement(
-                     "SELECT id, username, role, password_hash FROM account WHERE username = ?")) {
-            statement.setString(1, username);
-            try (var rows = statement.executeQuery()) {
-                if (rows.next()) {
-                    identity = new Identity(rows.getLong("id"), rows.getString("username"),
-                            rows.getString("role"));
-                    stored = rows.getString("password_hash");
-                }
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Не удалось прочитать учётную запись", e);
-        }
-        return matches(password, stored) ? identity : null;
+        Account account = em.createQuery("select a from Account a where a.username = :login", Account.class)
+                .setParameter("login", username).getResultList().stream().findFirst().orElse(null);
+        String stored = account == null ? dummyHash : account.passwordHash();
+        if (!matches(password, stored) || account == null) return null;
+        return new Identity(account.id(), account.username(), account.role());
     }
 
     private static String hash(String password) {

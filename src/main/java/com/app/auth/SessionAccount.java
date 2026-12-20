@@ -13,6 +13,7 @@ import java.util.UUID;
 @Named
 @SessionScoped
 public class SessionAccount implements Serializable {
+    public static final String IDENTITY_ATTRIBUTE = SessionAccount.class.getName() + ".identity";
     @Inject Accounts accounts;
     private volatile Accounts.Identity identity;
     private volatile String csrf = UUID.randomUUID().toString();
@@ -29,6 +30,7 @@ public class SessionAccount implements Serializable {
         var request = (HttpServletRequest) context.getExternalContext().getRequest();
         request.changeSessionId();
         csrf = UUID.randomUUID().toString();
+        request.getSession().setAttribute(IDENTITY_ATTRIBUTE, found);
         identity = found;
         return "/index.xhtml?faces-redirect=true";
     }
@@ -39,6 +41,11 @@ public class SessionAccount implements Serializable {
     }
 
     public boolean isLoggedIn() { return identity != null; }
+
+    public boolean isAdmin() {
+        var user = identity;
+        return user != null && "ADMIN".equals(user.role());
+    }
     public String getCsrf() { return csrf; }
 
     public String getUsername() {
