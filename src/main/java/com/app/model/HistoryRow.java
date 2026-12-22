@@ -6,7 +6,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
-public record HistoryRow(int x, BigDecimal y, BigDecimal r, boolean hit, Instant checkedAt) implements Serializable {
+public record HistoryRow(long id, long versionId, int x, BigDecimal y, BigDecimal r, boolean hit, Instant checkedAt)
+        implements Serializable {
     private static final DateTimeFormatter TIME = DateTimeFormatter
             .ofPattern("dd.MM.yyyy HH:mm:ss")
             .withZone(ZoneOffset.UTC);
