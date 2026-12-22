@@ -1,6 +1,7 @@
 package com.app.entity;
 
 import com.app.model.Point;
+import com.app.model.HistoryRow;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -42,5 +43,9 @@ public class CheckResult {
         radius = point.r();
         this.hit = hit;
         checkedAt = Instant.now();
+    }
+
+    public HistoryRow row() {
+        return new HistoryRow(id, versionId, x, y, radius, hit, checkedAt);
     }
 }

@@ -19,6 +19,10 @@ services:
       POINT_DB_URL: jdbc:postgresql://db:5432/lab3
       POINT_DB_USER: lab3
       POINT_DB_PASSWORD: lab3
+      POINT_LOCAL_DEMO: "${POINT_LOCAL_DEMO:-true}"
+      POINT_ADMIN_PASSWORD: "${POINT_ADMIN_PASSWORD:-lab3-admin-local}"
+      POINT_USER_PASSWORD: "${POINT_USER_PASSWORD:-}"
+      POINT_VARIANT: "${POINT_VARIANT:-}"
     depends_on:
       db:
         condition: service_healthy
