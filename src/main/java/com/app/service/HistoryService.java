@@ -1,10 +1,11 @@
 package com.app.service;
 
+import com.app.entity.CheckResult;
 import com.app.model.HistoryQuery;
 import com.app.model.HistoryRow;
-import com.app.model.Point;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -23,35 +24,32 @@ import java.util.List;
 @ApplicationScoped
 public class HistoryService {
     public static final int PAGE_SIZE = 10;
-    private static final String ROW = "new app.model.HistoryRow(r.id, r.versionId, r.x, r.y, r.radius, r.hit, r.checkedAt)";
 
     @PersistenceContext(unitName = "pointCheck")
     private EntityManager em;
 
-    @Inject private AreaService areas;
-    @Inject private CheckService checks;
-
     @Resource(lookup = "java:jboss/datasources/lab3")
     private DataSource source;
 
-    // Старый интерфейс формы используется до обновления Facelets.
-    public boolean checkAndSave(long owner, Point point) {
-        return checks.check(owner, areas.find(null).id(), point).hit();
-    }
+    @Inject
+    private Event<HistoryChanged> changes;
 
     @Transactional
-    public List<HistoryRow> findRecent(long owner) {
-        return em.createQuery("select " + ROW + " from CheckResult r where r.accountId = :owner"
-                        + " order by r.checkedAt desc, r.id desc", HistoryRow.class)
-                .setParameter("owner", owner).setMaxResults(50).getResultList();
+    public void clear(long owner) {
+        int deleted = em.createQuery("delete from CheckResult r where r.accountId = :owner")
+                .setParameter("owner", owner)
+                .executeUpdate();
+        if (deleted > 0) {
+            changes.fire(new HistoryChanged(owner));
+        }
     }
 
     @Transactional
     public HistoryRow findOwned(long owner, long resultId) {
-        return em.createQuery("select " + ROW + " from CheckResult r where r.accountId = :owner and r.id = :id",
-                        HistoryRow.class)
+        return em.createQuery("select r from CheckResult r where r.accountId = :owner and r.id = :id",
+                        CheckResult.class)
                 .setParameter("owner", owner).setParameter("id", resultId)
-                .getResultList().stream().findFirst().orElse(null);
+                .getResultList().stream().findFirst().map(CheckResult::row).orElse(null);
     }
 
     @Transactional
@@ -75,9 +73,10 @@ public class HistoryService {
             case VERSION -> "r.versionId desc, r.checkedAt desc, r.id desc";
             case RESULT -> "r.hit desc, r.checkedAt desc, r.id desc";
         };
-        var rows = bind(em.createQuery("select " + ROW + where + " order by " + order, HistoryRow.class),
+        var rows = bind(em.createQuery("select r" + where + " order by " + order, CheckResult.class),
                 owner, filter)
-                .setFirstResult(page * PAGE_SIZE).setMaxResults(PAGE_SIZE).getResultList();
+                .setFirstResult(page * PAGE_SIZE).setMaxResults(PAGE_SIZE).getResultList()
+                .stream().map(CheckResult::row).toList();
         return new Page(rows, page, lastPage, total);
     }
 

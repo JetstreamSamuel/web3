@@ -8,15 +8,11 @@
     <h:outputStylesheet library="css" name="style.css"/>
 </h:head>
 <h:body>
-    <header class="topbar">
-        <div class="wrap topbar-inner">
-            <strong>Веб-программирование · ЛР №3</strong>
-        </div>
-    </header>
-
     <main class="wrap login-page">
         <section class="card login-card" aria-labelledby="loginTitle">
             <h1 id="loginTitle">Вход</h1>
+            <h:outputText styleClass="student-details"
+                          value="#{labDetails.student} · #{labDetails.group} · вариант #{labDetails.variant}"/>
             <h:form id="loginForm" styleClass="login-form" pt:autocomplete="off">
                 <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
                 <p>

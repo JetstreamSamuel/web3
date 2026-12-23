@@ -63,7 +63,7 @@ public class CheckService {
         if (points.isEmpty() || points.size() > 500) {
             throw new IllegalArgumentException("Нужно от 1 до 500 точек.");
         }
-        var area = areas.find(versionId);
+        var area = areas.findForCheck(versionId);
         var checked = new ArrayList<CheckResult>(points.size());
         for (int i = 0; i < points.size(); i++) {
             var point = points.get(i);

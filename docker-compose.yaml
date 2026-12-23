@@ -17,11 +17,12 @@ services:
     build: .
     environment:
       POINT_DB_URL: jdbc:postgresql://db:5432/lab3
-      POINT_DB_USER: lab3
-      POINT_DB_PASSWORD: lab3
+      POINT_DB_USER: "user"
+      POINT_DB_PASSWORD: "user_1234567"
       POINT_LOCAL_DEMO: "${POINT_LOCAL_DEMO:-true}"
-      POINT_ADMIN_PASSWORD: "${POINT_ADMIN_PASSWORD:-lab3-admin-local}"
+      POINT_ADMIN_PASSWORD: "${POINT_ADMIN_PASSWORD:-admin_123456}"
       POINT_USER_PASSWORD: "${POINT_USER_PASSWORD:-}"
+      POINT_RESET_ADMIN_PASSWORD: "true"
       POINT_VARIANT: "${POINT_VARIANT:-}"
     depends_on:
       db:

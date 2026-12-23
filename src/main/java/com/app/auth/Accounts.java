@@ -35,17 +35,47 @@ public class Accounts {
 
     @Transactional
     public void seed(String username, String role, String variable) {
+        String password = configuredPassword(variable);
+        if (password != null) insertAccount(username, role, password);
+    }
+
+    @Transactional
+    public void seedAdmin(boolean reset) {
+        String password = configuredPassword("POINT_ADMIN_PASSWORD");
+        if (password == null) {
+            if (reset) throw new IllegalStateException("Для сброса пароля задайте POINT_ADMIN_PASSWORD");
+            return;
+        }
+        if (!reset) {
+            insertAccount("admin", "ADMIN", password);
+            return;
+        }
+
+        int changed = em.createNativeQuery("""
+                INSERT INTO account (username, password_hash, role)
+                VALUES ('admin', ?1, 'ADMIN')
+                ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash
+                WHERE account.role = 'ADMIN'
+                """)
+                .setParameter(1, hash(password))
+                .executeUpdate();
+        if (changed != 1) {
+            throw new IllegalStateException("Логин admin уже занят аккаунтом без роли ADMIN");
+        }
+    }
+
+    private static String configuredPassword(String variable) {
         String password = System.getenv(variable);
-        if (password == null || password.isEmpty()) return;
+        if (password == null || password.isEmpty()) return null;
         if (password.length() < 12 || password.length() > 128) {
             throw new IllegalStateException(variable + ": пароль должен содержать 12–128 символов");
         }
-        insertAccount(username, role, password);
+        return password;
     }
 
     @Transactional
     public void seedLocalDemo() {
-        insertAccount("lab3", "USER", "lab3");
+        insertAccount("user", "USER", "user_1234567");
     }
 
     private void insertAccount(String username, String role, String password) {

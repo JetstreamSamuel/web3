@@ -7,6 +7,7 @@ import com.app.model.PublishedArea;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -24,19 +25,55 @@ public class AreaService {
 
     @Transactional
     public PublishedArea find(Long versionId) {
+        return findVersion(versionId, LockModeType.NONE).snapshot();
+    }
+
+    @Transactional
+    public PublishedArea findForCheck(Long versionId) {
+        // Удерживаем версию до завершения транзакции записи результата.
+        return findVersion(versionId, LockModeType.PESSIMISTIC_READ).snapshot();
+    }
+
+    private AreaVersion findVersion(Long versionId, LockModeType lock) {
         if (versionId == null) {
             return em.createQuery("select v from AreaVersion v order by v.id desc", AreaVersion.class)
-                    .setMaxResults(1).getSingleResult().snapshot();
+                    .setLockMode(lock).setMaxResults(1).getSingleResult();
         }
-        AreaVersion area = em.find(AreaVersion.class, versionId);
+        AreaVersion area = em.find(AreaVersion.class, versionId, lock);
         if (area == null) throw new IllegalArgumentException("Версия области не найдена.");
-        return area.snapshot();
+        return area;
     }
 
     @Transactional
     public List<Long> versionIds() {
         return em.createQuery("select v.id from AreaVersion v order by v.id desc", Long.class)
                 .getResultList();
+    }
+
+    @Transactional
+    public List<Long> deletableVersionIds() {
+        return em.createQuery("""
+                select v.id from AreaVersion v
+                where v.id < (select max(latest.id) from AreaVersion latest)
+                  and not exists (select r.id from CheckResult r where r.versionId = v.id)
+                order by v.id desc
+                """, Long.class).getResultList();
+    }
+
+    @Transactional
+    public void delete(long id) {
+        var version = em.find(AreaVersion.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (version == null) throw new IllegalArgumentException("Версия уже удалена или не найдена.");
+
+        long current = em.createQuery("select max(v.id) from AreaVersion v", Long.class).getSingleResult();
+        if (id == current) throw new IllegalArgumentException("Текущую версию удалить нельзя.");
+
+        boolean used = !em.createQuery("select r.id from CheckResult r where r.versionId = :id", Long.class)
+                .setParameter("id", id).setMaxResults(1).getResultList().isEmpty();
+        if (used) throw new IllegalArgumentException("Есть проверки, которые ссылаются на эту версию.");
+
+        em.remove(version);
+        em.flush();
     }
 
     @Transactional
@@ -57,7 +94,6 @@ public class AreaService {
         if (entity.revision() != expectedRevision) throw new OptimisticLockException();
         entity.edit(settings, publish);
 
-        // Проверяем @Version до создания опубликованной версии.
         em.flush();
         Long published = null;
         if (publish) {

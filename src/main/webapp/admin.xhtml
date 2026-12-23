@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:pt="jakarta.faces.passthrough"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewAction action="#{areaAdmin.reload}"/>
+</f:metadata>
+<h:head>
+    <title>Управление областью — ЛР №3</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" href="#{resource['css:style.css']}&amp;v=8"/>
+</h:head>
+<h:body>
+    <header class="topbar">
+        <div class="wrap topbar-inner">
+            <h:outputText styleClass="student-details"
+                          value="#{labDetails.student} · #{labDetails.group} · вариант #{labDetails.variant}"/>
+            <h:link outcome="/index.xhtml" value="К проверке точек"/>
+        </div>
+    </header>
+    <main class="wrap page">
+        <div class="intro">
+            <h1>Управление областью</h1>
+            <p class="intro-text">Изменения вступят в силу после публикации.</p>
+            <h:messages globalOnly="true" styleClass="message-list" infoClass="message-ok" pt:role="status"/>
+        </div>
+        <div class="admin-layout">
+            <section class="card">
+                <div class="section-heading">
+                    <h2>Черновик</h2>
+                    <span class="version-tag">Ревизия #{areaAdmin.revision}</span>
+                </div>
+                <h:form id="areaForm" styleClass="point-form">
+                    <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+                    <input type="hidden" name="draftRevision" value="#{areaAdmin.revision}"/>
+                    <div class="history-filters draft-fields">
+                        <div>
+                            <h:outputLabel for="shiftX" value="Смещение X"/>
+                            <h:inputText id="shiftX" value="#{areaAdmin.shiftX}" converter="decimalInput"
+                                         required="true" pt:inputmode="decimal" maxlength="50"/>
+                            <h:message for="shiftX"/>
+                        </div>
+                        <div>
+                            <h:outputLabel for="shiftY" value="Смещение Y"/>
+                            <h:inputText id="shiftY" value="#{areaAdmin.shiftY}" converter="decimalInput"
+                                         required="true" pt:inputmode="decimal" maxlength="50"/>
+                            <h:message for="shiftY"/>
+                        </div>
+                        <div>
+                            <h:outputLabel for="angle" value="Поворот, °"/>
+                            <h:inputText id="angle" value="#{areaAdmin.angle}" converter="decimalInput"
+                                         required="true" pt:inputmode="decimal" maxlength="50"/>
+                            <h:message for="angle"/>
+                        </div>
+                    </div>
+                    <div class="history-actions">
+                        <h:commandButton value="Сохранить черновик" action="#{areaAdmin.save}"
+                                         styleClass="button button-secondary"/>
+                        <h:commandButton value="Опубликовать" action="#{areaAdmin.publish}"
+                                         styleClass="button button-primary"/>
+                        <h:link outcome="/admin.xhtml" value="Загрузить актуальный черновик"/>
+                    </div>
+                </h:form>
+            </section>
+            <section class="card admin-preview">
+                <div class="section-heading">
+                    <h2>График черновика</h2>
+                    <span class="version-tag">R = 2</span>
+                </div>
+                <p class="graph-hint">График меняется при вводе смещения и угла.</p>
+                <div class="canvas-frame">
+                    <canvas id="draftPlot" width="360" height="360"
+                            aria-label="Предпросмотр области черновика" data-preview-radius="2">
+                        График недоступен.
+                    </canvas>
+                </div>
+                <p id="draftGraphMessage" class="field-message graph-message" role="status"></p>
+                <form method="get" action="#{request.contextPath}/index.xhtml" class="version-form"
+                      aria-label="Просмотр опубликованной версии">
+                    <div class="version-field">
+                        <label for="publishedVersion">Опубликованная версия</label>
+                        <select id="publishedVersion" name="version" class="select-control">
+                            <ui:repeat value="#{areaAdmin.versions}" var="version" varStatus="state">
+                                <option value="#{version}">Версия №#{version}#{state.first ? ' (текущая)' : ''}</option>
+                            </ui:repeat>
+                        </select>
+                    </div>
+                    <button class="button button-secondary" type="submit">Открыть</button>
+                </form>
+
+                <h:form id="versionDeleteForm" styleClass="version-delete-form">
+                    <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+                    <h:panelGroup layout="block" styleClass="version-form"
+                                  rendered="#{not empty areaAdmin.deletableVersions}">
+                        <div class="version-field">
+                            <h:outputLabel for="version" value="Версия для удаления"/>
+                            <h:selectOneMenu id="version" value="#{areaAdmin.versionToDelete}"
+                                             required="true" requiredMessage="Выберите версию."
+                                             styleClass="select-control">
+                                <f:selectItem itemLabel="Выберите версию" itemValue="#{null}"
+                                              noSelectionOption="true"/>
+                                <f:selectItems value="#{areaAdmin.deletableVersions}" var="candidate"
+                                               itemValue="#{candidate}" itemLabel="Версия №#{candidate}"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <h:commandButton value="Удалить версию" action="#{areaAdmin.deleteVersion}"
+                                         styleClass="button button-danger"
+                                         onclick="if (!window.confirm('Удалить выбранную версию без возможности восстановления?')) return false;"/>
+                        <h:message for="version" styleClass="field-message version-delete-message"/>
+                    </h:panelGroup>
+                    <h:outputText rendered="#{empty areaAdmin.deletableVersions}" styleClass="version-delete-note"
+                                  value="Нет версий, которые можно удалить."/>
+                    <p class="version-delete-note">Текущая версия и версии с проверками защищены от удаления.</p>
+                </h:form>
+            </section>
+        </div>
+    </main>
+    <script src="#{resource['app:graph.js']}&amp;v=7"> </script>
+</h:body>
+</html>

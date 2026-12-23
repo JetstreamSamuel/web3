@@ -3,19 +3,27 @@
       xmlns:h="jakarta.faces.html"
       xmlns:f="jakarta.faces.core"
       xmlns:coord="jakarta.faces.composite/coord"
-      xmlns:pt="jakarta.faces.passthrough">
+      xmlns:pt="jakarta.faces.passthrough"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewParam name="result" value="#{form.resultId}"/>
+    <f:viewParam name="version" value="#{form.previewVersion}"/>
+    <f:viewAction action="#{form.open}"/>
+</f:metadata>
 <h:head>
     <title>Лабораторная №3</title>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <h:outputStylesheet library="css" name="style.css"/>
+    <link rel="stylesheet" href="#{resource['css:style.css']}&amp;v=7"/>
 </h:head>
 <h:body>
     <header class="topbar">
         <div class="wrap topbar-inner">
-            <div class="identity"><span class="brand-mark" aria-hidden="true">∠</span> Веб-программирование</div>
+            <h:outputText styleClass="student-details"
+                          value="#{labDetails.student} · #{labDetails.group} · вариант #{labDetails.variant}"/>
             <h:form id="logoutForm" styleClass="session">
                 <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
                 <h:outputText id="signedInUser" styleClass="session-user" value="Вы вошли как #{sessionAccount.username}."/>
+                <h:link outcome="/admin.xhtml" value="Управление областью" rendered="#{sessionAccount.admin}"/>
                 <h:commandButton styleClass="button button-secondary" value="Выйти" action="#{sessionAccount.logout}"/>
             </h:form>
         </div>
@@ -23,13 +31,12 @@
 
     <main class="wrap page">
         <div class="intro">
-            <p class="eyebrow">Лабораторная работа № 03</p>
             <h1>Проверка попадания точки</h1>
             <p class="intro-text">Задайте координаты и радиус области или выберите точку на графике.</p>
         </div>
         <div class="workspace">
-            <section class="card input-card">
-                <div class="card-header"><span class="section-number" aria-hidden="true">01</span><h2>Координаты точки</h2></div>
+            <section class="card point-card">
+                <h2>Координаты точки</h2>
                 <h:form id="pointForm" styleClass="point-form">
                     <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
                     <fieldset class="choice-field">
@@ -57,9 +64,8 @@
                             </h:panelGroup>
                         </p>
                     </div>
-                    <p class="field-hint">Для дробей подойдут и точка, и запятая.</p>
                     <h:commandButton id="check" styleClass="button button-primary" value="Проверить" action="#{form.check}">
-                        <f:ajax execute="@form" render="xMessage y:message rMessage feedback :history"/>
+                        <f:ajax execute="@form" render="xMessage y:message rMessage feedback :historyForm:historyResults"/>
                     </h:commandButton>
                     <h:panelGroup id="feedback" styleClass="feedback" layout="block" pt:aria-live="polite">
                         <h:messages styleClass="message-list" globalOnly="true"/>
@@ -68,54 +74,196 @@
                     </h:panelGroup>
                 </h:form>
             </section>
-            <section class="card graph-card">
-                <div class="card-header"><span class="section-number" aria-hidden="true">02</span><h2>График области</h2></div>
-                <p id="graphHint" class="graph-hint">Введите R и щёлкните по графику, чтобы проверить точку.</p>
+            <section class="card plot-card" id="graph-card">
+                <div class="section-heading">
+                    <h2>График области</h2>
+                    <span class="version-tag">Версия №<h:outputText value="#{form.versionId}"/></span>
+                </div>
+                <p id="graphHint" class="graph-hint">Укажи R и щёлкни по графику, чтобы проверить точку.</p>
                 <div class="canvas-frame">
-                    <canvas id="graph" width="360" height="360"
-                            aria-label="Координатная плоскость" aria-describedby="graphHint">
+                    <canvas id="pointPlot" width="360" height="360"
+                            aria-label="Координатная плоскость" aria-describedby="graphHint" data-preview-radius="2"
+                            data-shift-x="#{form.shiftX}" data-shift-y="#{form.shiftY}" data-angle="#{form.angle}">
                         График недоступен. Координаты можно ввести в форме.
                     </canvas>
                 </div>
-                <div class="graph-legend" aria-hidden="true">
-                    <span><i class="swatch swatch-area"></i>Область попадания</span>
-                    <span><i class="swatch swatch-point"></i>Выбранная точка</span>
-                </div>
                 <p id="graphMessage" class="field-message graph-message" role="status"></p>
+                <div class="plot-meta">
+                    <span>Смещение: <strong>#{form.shiftX}, #{form.shiftY}</strong></span>
+                    <span>Поворот: <strong>#{form.angle}°</strong></span>
+                </div>
+                <form method="get" action="#{request.contextPath}/index.xhtml" class="version-form"
+                      aria-label="Просмотр опубликованной версии">
+                    <div class="version-field">
+                        <label for="areaVersion">Опубликованная версия</label>
+                        <select id="areaVersion" name="version" class="select-control">
+                            <ui:repeat value="#{checkHistory.versions}" var="version" varStatus="state">
+                                <ui:fragment rendered="#{version eq form.versionId}">
+                                    <option value="#{version}" selected="selected">Версия №#{version}#{state.first ? ' (текущая)' : ''}</option>
+                                </ui:fragment>
+                                <ui:fragment rendered="#{version ne form.versionId}">
+                                    <option value="#{version}">Версия №#{version}#{state.first ? ' (текущая)' : ''}</option>
+                                </ui:fragment>
+                            </ui:repeat>
+                        </select>
+                    </div>
+                    <button class="button button-secondary" type="submit">Открыть</button>
+                </form>
+            </section>
+            <section class="card batch-card" id="batch" data-context="#{request.contextPath}">
+                <div class="batch-intro">
+                    <h2>Загрузка точек</h2>
+                    <p>Один JSON-файл, до 500 точек.</p>
+                    <details class="batch-example">
+                        <summary>Показать пример JSON</summary>
+                        <code>[{"x":0,"y":1.5,"r":2}]</code>
+                    </details>
+                </div>
+                <div class="batch-content">
+                    <div class="batch-controls">
+                        <label class="file-picker" for="batchFile">
+                            <span class="file-action">Выбрать JSON</span>
+                            <span id="batchFileName" class="file-name">Файл не выбран</span>
+                            <input type="file" id="batchFile" accept=".json,application/json"/>
+                        </label>
+                        <button type="button" class="button button-primary" id="batchSubmit" disabled="disabled">
+                            Проверить файл
+                        </button>
+                    </div>
+                    <p id="batchStatus" class="batch-status" role="status"></p>
+                </div>
             </section>
         </div>
-        <h:panelGroup id="history" styleClass="card history-card" layout="block">
-            <div class="card-header"><span class="section-number" aria-hidden="true">03</span><h2>История проверок</h2></div>
-            <h:panelGroup layout="block" styleClass="history-empty" rendered="#{empty checkHistory.rows}">
-                <span class="empty-mark" aria-hidden="true">≡</span>
-                <div><strong>Проверок пока нет.</strong><p>Проверьте точку, и здесь появится результат.</p></div>
-            </h:panelGroup>
-            <h:panelGroup layout="block" styleClass="table-scroll" rendered="#{not empty checkHistory.rows}">
-                <h:dataTable value="#{checkHistory.rows}" var="row" styleClass="history-table">
-                    <h:column>
-                        <f:facet name="header">X</f:facet>
-                        <h:outputText value="#{row.x()}"/>
-                    </h:column>
-                    <h:column>
-                        <f:facet name="header">Y</f:facet>
-                        <h:outputText value="#{row.y()}"/>
-                    </h:column>
-                    <h:column>
-                        <f:facet name="header">R</f:facet>
-                        <h:outputText value="#{row.r()}"/>
-                    </h:column>
-                    <h:column>
-                        <f:facet name="header">Результат</f:facet>
-                        <h:outputText value="#{row.result()}" styleClass="#{row.result() eq 'Попадание' ? 'badge badge-hit' : 'badge badge-miss'}"/>
-                    </h:column>
-                    <h:column>
-                        <f:facet name="header">Время (UTC)</f:facet>
-                        <h:outputText value="#{row.time()}"/>
-                    </h:column>
-                </h:dataTable>
-            </h:panelGroup>
-        </h:panelGroup>
+
+        <section class="card history-card">
+            <h2>История проверок</h2>
+            <h:form id="historyForm" styleClass="history-form">
+                <input type="hidden" name="csrf" value="#{sessionAccount.csrf}"/>
+                <details class="disclosure filters-panel">
+                    <summary>
+                        <span class="disclosure-title">Фильтры истории и CSV</span>
+                        <span class="disclosure-arrow" aria-hidden="true"></span>
+                    </summary>
+                    <div class="filter-content">
+                        <h:panelGroup id="filters" styleClass="history-filters" layout="block">
+                            <div>
+                                <h:outputLabel for="version" value="Версия"/>
+                                <h:selectOneMenu id="version" value="#{checkHistory.version}">
+                                    <f:selectItem itemValue="#{null}" itemLabel="Все версии" noSelectionOption="true"/>
+                                    <f:selectItems value="#{checkHistory.versions}" var="version" itemValue="#{version}"
+                                                   itemLabel="№#{version}"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <div>
+                                <h:outputLabel for="result" value="Результат"/>
+                                <h:selectOneMenu id="result" value="#{checkHistory.result}">
+                                    <f:selectItem itemValue="" itemLabel="Все"/>
+                                    <f:selectItem itemValue="true" itemLabel="Попадание"/>
+                                    <f:selectItem itemValue="false" itemLabel="Промах"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <div>
+                                <h:outputLabel for="from" value="Начало (UTC)"/>
+                                <h:inputText id="from" pt:type="datetime-local" value="#{checkHistory.from}"/>
+                            </div>
+                            <div>
+                                <h:outputLabel for="until" value="Конец (UTC)"/>
+                                <h:inputText id="until" pt:title="Конец периода не включается" pt:type="datetime-local" value="#{checkHistory.until}"/>
+                            </div>
+                            <div>
+                                <h:outputLabel for="sort" value="Сортировка"/>
+                                <h:selectOneMenu id="sort" value="#{checkHistory.sort}">
+                                    <f:selectItem itemValue="NEWEST" itemLabel="Сначала новые"/>
+                                    <f:selectItem itemValue="OLDEST" itemLabel="Сначала старые"/>
+                                    <f:selectItem itemValue="VERSION" itemLabel="По версии"/>
+                                    <f:selectItem itemValue="RESULT" itemLabel="По результату"/>
+                                </h:selectOneMenu>
+                            </div>
+                        </h:panelGroup>
+                        <div class="history-actions filter-actions">
+                            <h:commandButton value="Применить фильтры" action="#{checkHistory.apply}" styleClass="button button-primary">
+                                <f:ajax execute="@form" render="filterMessages historyResults"/>
+                            </h:commandButton>
+                            <span class="filter-note">CSV учитывает применённые фильтры.</span>
+                            <h:commandButton id="refresh" value="Обновить историю" styleClass="history-refresh"
+                                             action="#{checkHistory.reload}">
+                                <f:ajax execute="@this" render="historyResults" onevent="historyRefreshEvent"/>
+                            </h:commandButton>
+                        </div>
+                        <h:panelGroup id="filterMessages" layout="block" pt:aria-live="polite">
+                            <h:messages styleClass="message-list"/>
+                        </h:panelGroup>
+                    </div>
+                </details>
+                <h:panelGroup id="historyResults" styleClass="history-results" layout="block">
+                    <div class="history-actions history-toolbar">
+                        <span class="history-count">Записей: <strong><h:outputText value="#{checkHistory.total}"/></strong></span>
+                        <div class="history-actions">
+                            <h:outputLink value="#{checkHistory.exportUrl}" styleClass="button button-secondary">
+                                Скачать CSV
+                            </h:outputLink>
+                            <h:commandButton id="clear" value="Очистить историю" action="#{checkHistory.clear}"
+                                             styleClass="button button-danger"
+                                             onclick="if (!window.confirm('Удалить все ваши проверки, включая скрытые фильтрами?')) return false;">
+                                <f:ajax execute="@this" render="historyResults"/>
+                            </h:commandButton>
+                        </div>
+                    </div>
+                    <h:panelGroup layout="block" styleClass="history-empty" rendered="#{empty checkHistory.rows}">
+                        Проверок пока нет.
+                    </h:panelGroup>
+                    <h:panelGroup layout="block" styleClass="table-scroll" rendered="#{not empty checkHistory.rows}">
+                        <h:dataTable value="#{checkHistory.rows}" var="row" styleClass="history-table">
+                            <h:column>
+                                <f:facet name="header">X</f:facet>
+                                <span class="mobile-label">X</span>
+                                <h:outputText value="#{row.x()}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">Y</f:facet>
+                                <span class="mobile-label">Y</span>
+                                <h:outputText value="#{row.y()}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">R</f:facet>
+                                <span class="mobile-label">R</span>
+                                <h:outputText value="#{row.r()}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">Результат</f:facet>
+                                <span class="mobile-label">Результат</span>
+                                <h:outputText value="#{row.result()}" styleClass="#{row.result() eq 'Попадание' ? 'badge badge-hit' : 'badge badge-miss'}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">Область</f:facet>
+                                <span class="mobile-label">Область</span>
+                                <h:link outcome="/index.xhtml" value="Версия №#{row.versionId()}" styleClass="history-version">
+                                    <f:param name="result" value="#{row.id()}"/>
+                                </h:link>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">Время (UTC)</f:facet>
+                                <span class="mobile-label">Время</span>
+                                <h:outputText value="#{row.time()}"/>
+                            </h:column>
+                        </h:dataTable>
+                    </h:panelGroup>
+                    <div class="history-actions history-pagination" role="group" aria-label="Страницы истории">
+                        <h:commandButton value="Назад" action="#{checkHistory.previous}"
+                                         disabled="#{not checkHistory.hasPrevious}" styleClass="button button-secondary">
+                            <f:ajax execute="@this" render="historyResults"/>
+                        </h:commandButton>
+                        <span>Страница #{checkHistory.pageNumber} из #{checkHistory.pageCount}</span>
+                        <h:commandButton value="Далее" action="#{checkHistory.next}"
+                                         disabled="#{not checkHistory.hasNext}" styleClass="button button-secondary">
+                            <f:ajax execute="@this" render="historyResults"/>
+                        </h:commandButton>
+                    </div>
+                </h:panelGroup>
+            </h:form>
+        </section>
     </main>
-    <h:outputScript library="app" name="graph.js" target="body"/>
+    <script src="#{resource['app:graph.js']}&amp;v=7"> </script>
+    <script src="#{resource['app:history.js']}&amp;v=6"> </script>
 </h:body>
 </html>

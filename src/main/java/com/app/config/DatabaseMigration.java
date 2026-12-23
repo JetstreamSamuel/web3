@@ -38,6 +38,8 @@ public class DatabaseMigration {
             accounts.seedLocalDemo();
         }
         accounts.seed("user", "USER", "POINT_USER_PASSWORD");
-        accounts.seed("admin", "ADMIN", "POINT_ADMIN_PASSWORD");
+        boolean resetAdmin = Boolean.parseBoolean(System.getenv("POINT_RESET_ADMIN_PASSWORD"));
+        accounts.seedAdmin(resetAdmin);
+        if (resetAdmin) LOG.info("Пароль аккаунта admin обновлён из POINT_ADMIN_PASSWORD");
     }
 }
